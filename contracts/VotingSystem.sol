@@ -41,7 +41,7 @@ contract VotingSystem is Ownable {
     mapping(uint256 => Candidate[]) public roundCandidates;
     mapping(uint256 => mapping(address => bool)) public hasVoted;
 
-    // Prevent duplicate candidates & Used to check if voter is a candidate
+    // Prevent duplicate candidates in a specific round
     mapping(uint256 => mapping(address => bool)) public isCandidateInRound;
 
     // Track all voters for a specific round ID to distribute rewards later
@@ -256,19 +256,18 @@ contract VotingSystem is Ownable {
         // 1. Check Admin Status
         require(msg.sender != owner(), "Admin cannot vote");
 
-        // 2. NEW CHECK: Check if the voter is a candidate in this round
-        require(
-            !isCandidateInRound[_roundId][msg.sender],
-            "Candidates cannot vote in this round"
-        );
+        // --- CHANGE: I REMOVED THE LINE THAT BLOCKED CANDIDATES FROM VOTING ---
+        // Candidates are now allowed to pass this point.
 
+        // 2. Standard Checks
         require(rounds[_roundId].isActive, "Round ended");
         require(block.timestamp < rounds[_roundId].endTime, "Time expired");
         require(!hasVoted[_roundId][msg.sender], "Already voted");
 
         Candidate storage candidate = roundCandidates[_roundId][_candidateId];
 
-        // This check is now covered by condition #2 above, but safe to keep
+        // 3. Prevent Self-Voting
+        // This line ensures a candidate cannot select themselves
         require(candidate.wallet != msg.sender, "Cannot vote for yourself");
 
         candidate.voteCount++;
